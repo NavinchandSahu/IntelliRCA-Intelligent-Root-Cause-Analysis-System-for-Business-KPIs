@@ -1,0 +1,35 @@
+# docker compose up --build   ->  http://localhost:8501
+# Put MYSQL_PASSWORD (and optionally APP_PASSWORD) in a .env file next to this file.
+services:
+  db:
+    image: mysql:8.4
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: rca_system
+      MYSQL_USER: rca_user
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?set MYSQL_PASSWORD in .env}
+      MYSQL_RANDOM_ROOT_PASSWORD: "yes"
+    volumes:
+      - db_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 5s
+      retries: 20
+
+  app:
+    build: .
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: mysql+pymysql://rca_user:${MYSQL_PASSWORD}@db:3306/rca_system
+      APP_PASSWORD: ${APP_PASSWORD:-}
+    ports:
+      - "8501:8501"
+    volumes:
+      - uploads:/app/uploads
+
+volumes:
+  db_data:
+  uploads:
